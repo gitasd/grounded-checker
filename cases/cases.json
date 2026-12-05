@@ -1,0 +1,42 @@
+[
+  {
+    "name": "supported",
+    "answer": "Returns are accepted within 30 days of purchase with a receipt.",
+    "expected": {
+      "claims": ["supported"],
+      "overall": "grounded"
+    }
+  },
+  {
+    "name": "unsupported",
+    "answer": "Gift cards can be returned at any store. Customers also receive a 10 percent discount on their next order.",
+    "expected": {
+      "claims": ["unsupported", "unsupported"],
+      "overall": "not_grounded"
+    }
+  },
+  {
+    "name": "in_between",
+    "answer": "Returns are accepted within 30 days of purchase with a receipt. Refunds are issued as store credit.",
+    "expected": {
+      "claims": ["supported", "partial"],
+      "overall": "partially_grounded"
+    }
+  },
+  {
+    "name": "contradicts",
+    "answer": "The return window is 60 days.",
+    "expected": {
+      "claims": ["contradicted"],
+      "overall": "not_grounded"
+    }
+  },
+  {
+    "name": "off_topic",
+    "answer": "Our head office is located in Denver and was founded in 1998.",
+    "expected": {
+      "claims": ["unsupported"],
+      "overall": "off_topic"
+    }
+  }
+]
