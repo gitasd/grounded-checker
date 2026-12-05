@@ -372,3 +372,27 @@ body {
   .field textarea { min-height: 16rem; }
   .results { padding: 16px; }
 }
+
+/* Input warning */
+.warning {
+  margin-top: 1.25rem;
+  background: color-mix(in srgb, var(--ss-warning) 14%, #fff);
+  box-shadow: inset 0 0 0 1px var(--ss-warning);
+  color: var(--ss-warning-text);
+}
+
+.warning-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.warning-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+  font-size: 0.9rem;
+}
+
+.field textarea[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--ss-warning);
+}

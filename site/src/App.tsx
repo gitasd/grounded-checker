@@ -3,8 +3,9 @@ import casesJson from "../../cases/cases.json";
 import policyText from "../../cases/policy.txt?raw";
 import { Results } from "./components/Results";
 import { BLANK, SamplePicker } from "./components/SamplePicker";
+import { Warning, WARNING_ID } from "./components/Warning";
 import { loadChecker, type Checker } from "./pyodide";
-import type { CheckResult, Sample } from "./types";
+import type { CheckResult, Problem, Sample } from "./types";
 
 const SAMPLES = casesJson as Sample[];
 const POLICY = policyText.trim();
@@ -22,10 +23,7 @@ interface Outcome {
 
 function friendlyError(error: unknown): string {
   const lines = String(error instanceof Error ? error.message : error).trim().split("\n");
-  const last = lines[lines.length - 1];
-  if (last.includes("reference text is empty")) return "Add a context document to check against.";
-  if (last.includes("answer text is empty")) return "Add an answer to check.";
-  return `The check could not run: ${last}`;
+  return `The check could not run: ${lines[lines.length - 1]}`;
 }
 
 export default function App() {
@@ -35,6 +33,7 @@ export default function App() {
   const [checker, setChecker] = useState<Checker | null>(null);
   const [status, setStatus] = useState<Status>({ text: "Loading checker...", error: false });
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [problems, setProblems] = useState<Problem[]>([]);
   const runs = useRef(0);
   const referenceBox = useRef<HTMLTextAreaElement>(null);
 
@@ -51,12 +50,26 @@ export default function App() {
 
   function verify() {
     if (!checker) return;
+    const found = checker.problems(reference, answer);
+    setProblems(found);
+    if (found.length > 0) {
+      setOutcome(null);
+      setStatus({ text: "", error: false });
+      return;
+    }
     const sample = SAMPLES.find((item) => item.name === selected) ?? null;
     execute(checker, reference, answer, sample);
   }
 
+  function edited(field: Problem["field"], value: string) {
+    (field === "reference" ? setReference : setAnswer)(value);
+    setSelected(null);
+    setProblems([]);
+  }
+
   function choose(key: string) {
     setOutcome(null);
+    setProblems([]);
     setStatus({ text: "", error: false });
     setSelected(key);
     if (key === BLANK) {
@@ -120,30 +133,28 @@ export default function App() {
         <div className="inputs">
           <label className="field">
             <span className="field-label">Context</span>
-            <span className="field-hint">The document the answer must rely on, such as a policy.</span>
+            <span className="field-hint">The document the answer must rely on. Plain English sentences.</span>
             <textarea
               ref={referenceBox}
               value={reference}
               placeholder="Paste the reference document here."
               spellCheck={false}
-              onChange={(event) => {
-                setReference(event.target.value);
-                setSelected(null);
-              }}
+              aria-invalid={problems.some((problem) => problem.field === "reference") || undefined}
+              aria-describedby={problems.length > 0 ? WARNING_ID : undefined}
+              onChange={(event) => edited("reference", event.target.value)}
               onKeyDown={onKeyDown}
             />
           </label>
           <label className="field">
             <span className="field-label">AI answer</span>
-            <span className="field-hint">The text to check. Each sentence is treated as one claim.</span>
+            <span className="field-hint">The text to check. Plain English sentences; each one is a claim.</span>
             <textarea
               value={answer}
               placeholder="Paste the answer to check here."
               spellCheck={false}
-              onChange={(event) => {
-                setAnswer(event.target.value);
-                setSelected(null);
-              }}
+              aria-invalid={problems.some((problem) => problem.field === "answer") || undefined}
+              aria-describedby={problems.length > 0 ? WARNING_ID : undefined}
+              onChange={(event) => edited("answer", event.target.value)}
               onKeyDown={onKeyDown}
             />
           </label>
@@ -157,6 +168,8 @@ export default function App() {
             {status.text}
           </p>
         </div>
+
+        {problems.length > 0 && <Warning problems={problems} />}
 
         {outcome && <Results key={outcome.run} result={outcome.result} sample={outcome.sample} />}
       </main>

@@ -16,6 +16,11 @@ CONTRADICTION_MIN = 0.5  # coverage needed before a mismatch is a contradiction
 PARTIAL_MIN = 0.4  # coverage below this is unsupported
 OFF_TOPIC_MAX = 0.15  # every claim below this means the answer is off topic
 
+MAX_CHARS = {"reference": 20000, "answer": 5000}  # longest accepted text, in characters
+MIN_WORDS = 3  # shortest accepted text: one short sentence
+MIN_ENGLISH_SHARE = 0.8  # share of letters that must be plain a-z
+MIN_LETTER_SHARE = 0.5  # share of non-space characters that must be letters
+
 STOPWORDS = frozenset(
     "a an the is are was were be been to of in on at for with within and or by "
     "as if it its this that may can will our we you your their has have from any".split()
@@ -28,6 +33,9 @@ _SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'])|;|\n+")
 _NON_PREFIX = re.compile(r"\bnon-(?=[a-z])")
 _CONTRACTION = re.compile(r"\b[a-z]+n't\b")
 _WORD = re.compile(r"[a-z]+")
+_PLAIN_WORD = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?")
+_MARKUP = re.compile(r"</?[A-Za-z][^<>]*>")
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _NUMBER = re.compile(
     r"(\d+(?:\.\d+)?)"  # first number
     r"(?:\s*(?:-|to)\s*(\d+(?:\.\d+)?))?"  # optional range end
@@ -166,17 +174,55 @@ def _overall(verdicts: List[str], coverages: List[float]) -> str:
     return "partially_grounded"
 
 
+def _text_problems(text: str, limit: int) -> List[str]:
+    """Describe why one text is not plain English prose; empty when it is acceptable."""
+    if not text.strip():
+        return ["is empty. Enter some text."]
+    problems: List[str] = []
+    if len(text) > limit:
+        problems.append(f"is too long ({len(text)} characters; the limit is {limit}).")
+    if _CONTROL.search(text):
+        problems.append("contains control characters. Paste plain text only.")
+    if _MARKUP.search(text):
+        problems.append("contains HTML or markup tags. Paste plain text only.")
+
+    letters = [char for char in text if char.isalpha()]
+    non_space = sum(1 for char in text if not char.isspace())
+    plain = sum(1 for char in letters if char.isascii())
+    if letters and plain / len(letters) < MIN_ENGLISH_SHARE:
+        problems.append("is not mainly English. The checker only understands English text.")
+    elif len(_PLAIN_WORD.findall(text)) < MIN_WORDS:
+        problems.append(f"needs at least one full sentence of {MIN_WORDS} or more words.")
+    elif len(letters) / non_space < MIN_LETTER_SHARE:
+        problems.append("is mostly numbers or symbols. Enter sentences.")
+    return problems
+
+
+def find_problems(reference: str, answer: str) -> List[dict]:
+    """List every way the two texts fall outside the accepted format.
+
+    Each item is {"field": "reference" or "answer", "message": str}. The list is
+    empty when both texts are acceptable.
+    """
+    found = []
+    for field, text in (("reference", reference), ("answer", answer)):
+        for message in _text_problems(text, MAX_CHARS[field]):
+            found.append({"field": field, "message": message})
+    return found
+
+
 def check(reference: str, answer: str) -> Result:
     """Judge every claim in `answer` against `reference`.
 
-    Raises ValueError when either text is empty or holds nothing to compare.
+    Raises ValueError, naming each problem, when either text is not plain
+    English prose (see `find_problems`).
     """
+    problems = find_problems(reference, answer)
+    if problems:
+        raise ValueError("; ".join(f"{p['field']} {p['message']}" for p in problems))
+
     reference_sentences = [_analyse(text) for text in split_sentences(reference)]
     claims = [_analyse(text) for text in split_sentences(answer)]
-    if not reference_sentences:
-        raise ValueError("reference text is empty")
-    if not claims:
-        raise ValueError("answer text is empty")
 
     verdicts: List[ClaimVerdict] = []
     best_scores: List[float] = []

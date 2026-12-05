@@ -1,5 +1,5 @@
 import coreSource from "../../checker/core.py?raw";
-import type { CheckResult } from "./types";
+import type { CheckResult, Problem } from "./types";
 
 // Pyodide is loaded by a script tag in index.html; this is the part of its API used here.
 interface PyodideApi {
@@ -10,6 +10,8 @@ interface PyodideApi {
 declare function loadPyodide(): Promise<PyodideApi>;
 
 export interface Checker {
+  /** Ways the texts fall outside the accepted format; empty when both are fine. */
+  problems(reference: string, answer: string): Problem[];
   check(reference: string, answer: string): CheckResult;
 }
 
@@ -29,13 +31,16 @@ async function start(): Promise<Checker> {
   python.FS.mkdir("checker");
   python.FS.writeFile("checker/__init__.py", "");
   python.FS.writeFile("checker/core.py", coreSource);
-  python.runPython("import json\nfrom checker.core import check");
+  python.runPython("import json\nfrom checker.core import check, find_problems");
+
+  const run = (expression: string, reference: string, answer: string) => {
+    python.globals.set("reference_text", reference);
+    python.globals.set("answer_text", answer);
+    return JSON.parse(python.runPython(`json.dumps(${expression}(reference_text, answer_text))`));
+  };
 
   return {
-    check(reference, answer) {
-      python.globals.set("reference_text", reference);
-      python.globals.set("answer_text", answer);
-      return JSON.parse(python.runPython("json.dumps(check(reference_text, answer_text).to_dict())"));
-    },
+    problems: (reference, answer) => run("find_problems", reference, answer),
+    check: (reference, answer) => run("(lambda r, a: check(r, a).to_dict())", reference, answer),
   };
 }

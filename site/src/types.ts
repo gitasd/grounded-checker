@@ -10,6 +10,12 @@ export interface Claim {
   evidence: string | null;
 }
 
+/** One item of `find_problems()` in checker/core.py. */
+export interface Problem {
+  field: "reference" | "answer";
+  message: string;
+}
+
 /** The shape produced by `Result.to_dict()` in checker/core.py. */
 export interface CheckResult {
   claims: Claim[];

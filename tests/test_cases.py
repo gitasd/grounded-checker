@@ -1,7 +1,7 @@
 import unittest
 
 from checker.__main__ import load_cases
-from checker.core import check, split_sentences
+from checker.core import check, find_problems, split_sentences
 
 REFERENCE, CASES = load_cases()
 CASES_BY_NAME = {case["name"]: case for case in CASES}
@@ -70,11 +70,51 @@ class Splitting(unittest.TestCase):
 
 
 class Validation(unittest.TestCase):
+    GOOD = "Returns are accepted within 30 days."
+
+    def problems(self, reference: str = REFERENCE, answer: str = GOOD):
+        return [(p["field"], p["message"]) for p in find_problems(reference, answer)]
+
+    def test_plain_english_prose_is_accepted(self):
+        self.assertEqual(self.problems(), [])
+        self.assertEqual(self.problems(answer="The fee is 5 dollars when a < b and c > d."), [])
+
     def test_empty_inputs_are_rejected(self):
+        self.assertEqual([field for field, _ in self.problems(reference="", answer="   ")], ["reference", "answer"])
         with self.assertRaises(ValueError):
-            check("", "An answer.")
+            check("", self.GOOD)
         with self.assertRaises(ValueError):
-            check("A reference.", "   ")
+            check(REFERENCE, "   ")
+
+    def test_markup_is_rejected(self):
+        found = self.problems(answer="<script>alert(1)</script> " + self.GOOD)
+        self.assertEqual([field for field, _ in found], ["answer"])
+        self.assertIn("markup", found[0][1])
+
+    def test_control_characters_are_rejected(self):
+        self.assertIn("control", self.problems(reference=REFERENCE + "\x00")[0][1])
+
+    def test_non_english_text_is_rejected(self):
+        found = self.problems(answer="यह एक परीक्षण वाक्य है और यह काफी लंबा है")
+        self.assertIn("English", found[0][1])
+
+    def test_text_without_a_sentence_is_rejected(self):
+        self.assertIn("full sentence", self.problems(answer="Yes.")[0][1])
+        self.assertIn("full sentence", self.problems(answer="1234 5678 9012")[0][1])
+
+    def test_mostly_symbols_is_rejected(self):
+        self.assertIn("numbers or symbols", self.problems(answer="a b c 12345678901234567890 98765432109876543210")[0][1])
+
+    def test_over_long_text_is_rejected(self):
+        found = self.problems(answer="word " * 1200)
+        self.assertEqual([field for field, _ in found], ["answer"])
+        self.assertIn("too long", found[0][1])
+
+    def test_check_names_every_problem(self):
+        with self.assertRaises(ValueError) as caught:
+            check("", "<b>bold</b> claim here")
+        self.assertIn("reference is empty", str(caught.exception))
+        self.assertIn("answer contains HTML", str(caught.exception))
 
 
 class KnownMisses(unittest.TestCase):

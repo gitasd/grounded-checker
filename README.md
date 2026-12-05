@@ -18,7 +18,7 @@ Add `--json` for machine-readable output. Run the tests:
 
     python -m unittest
 
-Exit codes: `0` on success (verdicts are results, not errors), `2` for bad input such as an empty or missing file. When running the bundled cases, the exit code is `1` if any case differs from its expected verdicts.
+Exit codes: `0` on success (verdicts are results, not errors), `2` for bad input such as a missing file or text outside the accepted format (see below). When running the bundled cases, the exit code is `1` if any case differs from its expected verdicts.
 
 From code:
 
@@ -45,6 +45,16 @@ then open `http://localhost:8000/`. To work on it (Node 20.19 or later):
     npm run build     # type-checks, then rebuilds docs/
 
 The page uses the design tokens and the `Badge`, `Card` and `Meter` components of the Stageshow kit (MIT licence, copied to `site/src/kit/`), restyled in light blue and white. The Poppins typeface is bundled in `site/src/fonts/` under the SIL Open Font License, so no font is requested from a third party. See `docs/NOTICES.txt`.
+
+## Accepted text
+
+Both the reference and the answer must be plain English prose. The checker refuses anything else and says why: `check()` raises `ValueError` naming each problem, the command line exits with code 2, and the browser page shows a warning when **Verify answer** is pressed and marks the box concerned. `find_problems(reference, answer)` returns the same list without raising.
+
+- Not empty.
+- At least one sentence of three or more words, and mostly letters rather than numbers or symbols.
+- Mainly English (at least 80% of letters are a to z), because the word matching only understands English.
+- No HTML or markup tags and no control characters.
+- At most 20,000 characters for the reference and 5,000 for the answer.
 
 ## Verdicts
 
