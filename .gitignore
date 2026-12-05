@@ -6,3 +6,6 @@ __pycache__/
 .codex/
 .vscode/
 .idea/
+
+# Web front end
+site/node_modules/

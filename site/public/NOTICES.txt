@@ -1,0 +1,13 @@
+Third-party material in this page
+
+Poppins typeface
+  Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+  Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+  The full license text is in site/src/fonts/LICENSE.txt in the source repository.
+
+Stageshow kit (design tokens and the Badge, Card and Meter components)
+  MIT License, Copyright (c) 2026 Benji Taylor.
+  The full license text is in site/src/kit/LICENSE in the source repository.
+
+Pyodide (CPython compiled to WebAssembly), loaded at run time from cdn.jsdelivr.net
+  Mozilla Public License 2.0 (https://github.com/pyodide/pyodide).

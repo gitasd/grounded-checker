@@ -29,17 +29,22 @@ From code:
 
 ## Browser page
 
-`index.html` runs the same `checker/core.py` in the browser through [Pyodide](https://pyodide.org) (Python compiled to WebAssembly), so the logic exists only once. All text stays in the browser; the page only downloads Pyodide from a CDN and this repository's own files. The first load takes a few seconds.
+`site/` holds a small React and TypeScript page (built with Vite) that runs the same `checker/core.py` in the browser through [Pyodide](https://pyodide.org) (Python compiled to WebAssembly). The checker source and the sample cases are bundled into the page at build time, so the browser runs exactly the code the command line runs. All text stays in the browser; the page only downloads Pyodide from a CDN. The first load takes a few seconds.
 
-The page offers the bundled cases as selectable samples. Choosing one fills the context and the answer boxes, and **Verify answer** runs the check. The "Your own text" option clears both boxes for custom input, and `Ctrl+Enter` also runs the check. Each claim is shown with its verdict, the reason, and the closest sentence in the context. For a sample, the page also states whether the result matches the expected one.
+The page offers the bundled cases as selectable samples. Choosing one fills the context and the answer boxes, and **Verify answer** runs the check. The "Your own text" option clears both boxes for custom input, and `Ctrl+Enter` also runs the check. Each claim is shown with its verdict, the reason, the word overlap and the closest sentence in the context. For a sample, the page also states whether the result matches the expected one. A sample can be opened directly with `#sample=contradicts`.
 
-The page code is in `web/` (`app.js`, `style.css`). It bundles the Poppins typeface in `web/fonts/` under the SIL Open Font License, so no font is requested from a third party.
+The built page is committed in `docs/`, which is what GitHub Pages serves. To view it locally:
 
-To try it locally, serve the folder over HTTP (opening the file directly is blocked by the browser's `fetch` rules):
+    python -m http.server 8000 --directory docs
 
-    python -m http.server 8000
+then open `http://localhost:8000/`. To work on it (Node 20.19 or later):
 
-then open `http://localhost:8000/`. A sample can be opened directly with `#sample=contradicts`.
+    cd site
+    npm install
+    npm run dev       # live preview
+    npm run build     # type-checks, then rebuilds docs/
+
+The page uses the design tokens and the `Badge`, `Card` and `Meter` components of the Stageshow kit (MIT licence, copied to `site/src/kit/`), restyled in light blue and white. The Poppins typeface is bundled in `site/src/fonts/` under the SIL Open Font License, so no font is requested from a third party. See `docs/NOTICES.txt`.
 
 ## Verdicts
 

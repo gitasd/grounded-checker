@@ -1,0 +1,374 @@
+/*
+ * Page styles. The kit (src/kit) supplies the design tokens and the Badge, Card
+ * and Meter parts; this file sets the light blue and white look on those tokens
+ * and styles the native controls (radio, textarea, button), which the kit
+ * draws as pictures and which therefore have no real behaviour of their own.
+ *
+ * Everything here is class-based and unlayered. The kit keeps its rules in a
+ * layer and resets bare elements inside .ss-stage, so a class always wins.
+ */
+
+body {
+  margin: 0;
+  background: #eaf3fd;
+}
+
+.app {
+  /* Surfaces and text */
+  --ss-canvas: #eaf3fd;
+  --ss-well: #dde9f7;
+  --ss-text-strong: #0f1c2e;
+  --ss-text: #4f5f74;
+  --ss-text-faint: #7a899c;
+  --ss-line: rgba(21, 79, 156, 0.14);
+
+  /* Placeholder inks, tinted to the same blue family */
+  --ss-ink-1: rgba(21, 79, 156, 0.05);
+  --ss-ink-2: rgba(21, 79, 156, 0.08);
+  --ss-ink-3: rgba(21, 79, 156, 0.11);
+  --ss-ink-4: rgba(21, 79, 156, 0.16);
+  --ss-ink-5: rgba(21, 79, 156, 0.24);
+
+  /* One blue accent. The second stop is a lighter blue, not the kit's violet */
+  --ss-accent: #1b64c4;
+  --ss-accent-2: #4a90e2;
+  --ss-accent-soft: rgba(27, 100, 196, 0.1);
+
+  --ss-font: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* .ss-stage is a positioned, fixed-size canvas; here it is the page */
+  position: relative;
+  min-height: 100vh;
+  background: var(--ss-canvas);
+  color: var(--ss-text-strong);
+  font-size: 15px;
+  line-height: 1.55;
+  user-select: text;
+}
+
+.shell {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+}
+
+.title {
+  margin: 0 0 0.35rem;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--ss-text);
+}
+
+/* Samples */
+.samples {
+  min-width: 0;
+  margin: 2.25rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.section-title {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ss-text);
+}
+
+.sample-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.sample {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.sample-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sample .ss-card {
+  height: 100%;
+  transition: box-shadow 120ms, background-color 120ms;
+}
+
+.sample:hover .ss-card {
+  box-shadow: inset 0 0 0 1px var(--ss-ink-5), var(--ss-shadow-card);
+}
+
+.sample-input:checked + .ss-card {
+  background: color-mix(in srgb, var(--ss-accent) 8%, #fff);
+  box-shadow: inset 0 0 0 2px var(--ss-accent);
+}
+
+.sample-input:focus-visible + .ss-card {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 2px;
+}
+
+.sample-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.sample-summary {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ss-text);
+}
+
+/* Inputs */
+.inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+.field {
+  display: block;
+  min-width: 0;
+}
+
+.field-label {
+  display: block;
+  font-weight: 600;
+}
+
+.field-hint {
+  display: block;
+  margin: 0.1rem 0 0.5rem;
+  font-size: 0.85rem;
+  color: var(--ss-text);
+}
+
+.field textarea {
+  display: block;
+  width: 100%;
+  min-height: 14rem;
+  padding: 0.75rem 0.9rem;
+  border: 0;
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+  box-shadow: inset 0 0 0 1px var(--ss-ink-4);
+  color: var(--ss-text-strong);
+  font: inherit;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.field textarea::placeholder {
+  color: var(--ss-text-faint);
+}
+
+.field textarea:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ss-accent);
+}
+
+/* Action row */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.verify {
+  min-height: 40px;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms, transform 160ms;
+}
+
+.verify:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ss-accent), #000 10%);
+}
+
+.verify:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.verify:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.verify:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 2px;
+}
+
+.status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ss-text);
+}
+
+.status.error {
+  font-weight: 600;
+  color: var(--ss-danger-text);
+}
+
+/* Results */
+.results {
+  margin-top: 2.25rem;
+  animation: rise 160ms ease-out;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.overall-badge {
+  height: 28px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.summary-text {
+  margin: 0;
+  color: var(--ss-text);
+}
+
+.expectation {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ss-text);
+}
+
+.expectation.differs {
+  font-weight: 600;
+  color: var(--ss-danger-text);
+}
+
+.claims {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.badge-solid {
+  background: var(--ss-danger);
+  color: #fff;
+}
+
+.overlap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.overlap-bar {
+  display: block;
+  width: 72px;
+}
+
+.overlap-text {
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: var(--ss-text);
+}
+
+.claim-text {
+  margin: 0;
+  font-weight: 600;
+}
+
+.claim-reason {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ss-text);
+}
+
+.evidence {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--ss-card-inner);
+  background: var(--ss-ink-1);
+  font-size: 0.9rem;
+}
+
+.evidence-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ss-text);
+}
+
+.omissions-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.omissions-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ss-text);
+}
+
+.omissions-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results { animation: none; }
+  .sample .ss-card, .verify { transition: none; }
+}
+
+@media (max-width: 44rem) {
+  .shell { padding-top: 2rem; }
+  .sample-grid { grid-template-columns: repeat(2, 1fr); }
+  .inputs { grid-template-columns: 1fr; }
+  .field textarea { min-height: 16rem; }
+  .results { padding: 16px; }
+}
