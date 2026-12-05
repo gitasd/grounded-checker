@@ -1,0 +1,73 @@
+# Grounding checker
+
+A small, deterministic checker that compares an answer against a reference document and reports, claim by claim, whether the document supports it. It uses only the Python standard library and makes no network calls.
+
+Requires Python 3.9 or later. It has been run on Python 3.13 only.
+
+## Usage
+
+Run the bundled cases:
+
+    python -m checker
+
+Check your own text:
+
+    python -m checker --reference reference.txt --answer answer.txt
+
+Add `--json` for machine-readable output. Run the tests:
+
+    python -m unittest
+
+Exit codes: `0` on success (verdicts are results, not errors), `2` for bad input such as an empty or missing file. When running the bundled cases, the exit code is `1` if any case differs from its expected verdicts.
+
+From code:
+
+    from checker.core import check
+    result = check(reference_text, answer_text)
+    for claim in result.claims:
+        print(claim.verdict, claim.reason, claim.text)
+
+## Verdicts
+
+| Verdict | Meaning |
+|---|---|
+| `supported` | A reference sentence covers the claim, and every number in it is confirmed. |
+| `partial` | Part of the claim is covered, or a detail such as a number cannot be verified. |
+| `contradicted` | A closely matching sentence disagrees: a different number in the same unit, or opposite polarity. |
+| `unsupported` | No reference sentence covers the claim. |
+
+Each claim also carries a reason (`matched`, `unverified_detail`, `number_mismatch`, `negation_mismatch`, `no_evidence`), its coverage score and the evidence sentence used.
+
+The answer as a whole is summarised as `grounded`, `partially_grounded`, `not_grounded` or `off_topic`. `off_topic` means no claim shares meaningful vocabulary with the reference.
+
+The result also lists reference sentences that contain a number or an obligation (must, required, only, non-) that no claim covered. This list is advisory: the checker does not see the customer's question, so it cannot tell which omissions matter.
+
+## Method
+
+1. The reference and the answer are split into sentences at sentence ends, semicolons and line breaks. Each sentence of the answer is one claim.
+2. Each sentence is reduced to content words: lowercased, stopwords and numbers removed, and a simple suffix stripper applied.
+3. Numbers are read as `(low, high, unit)` for a closed list of units (minute, hour, day, week, month, year, percent). A range such as `5 to 7 business days` is an interval. Negation is detected from `not`, `no`, `never`, `cannot`, `n't` and a hyphenated `non-` prefix.
+4. For each claim, the reference sentence with the highest coverage (the share of the claim's content words found in that sentence) is chosen as evidence.
+5. Verdicts, in order:
+   - `contradicted`: coverage of at least 0.5 and a number mismatch or opposite negation.
+   - `supported`: coverage of at least 0.7 and no unconfirmed number.
+   - `partial`: coverage of at least 0.4.
+   - `unsupported`: anything lower.
+
+The thresholds were set by hand against the cases in `cases/`. Those cases are a regression check, not an independent measure of accuracy.
+
+## Cases
+
+`cases/policy.txt` is a five-sentence returns policy. `cases/cases.json` holds five answers with their expected verdicts: supported, unsupported, in between, contradicts and off topic. `tests/test_cases.py` runs them, together with unit tests for number ranges, negation, omissions, sentence splitting and input validation.
+
+## Known limitations
+
+- **Paraphrase and synonyms.** Matching is lexical. "Customers receive their money back within 5 to 7 business days" is true under the policy but is judged `unsupported`, because "money back" is not recognised as "refund". This is recorded as an expected failure in the tests.
+- **Compound sentences.** A sentence is one claim. A sentence that mixes a supported fact with an invented one can only be graded `partial`.
+- **Evidence from one sentence.** A claim that needs two reference sentences is scored against the better one only and may fall to `partial`.
+- **Quantifiers and bounds.** Words such as all, only, some, at least, up to and within are not interpreted, so "Return shipping is free for all items" is judged `supported` although the policy grants free return shipping only for defective items. Number comparison is equality or range membership only.
+- **Negation.** Only simple, sentence-level polarity is tracked. Scope and double negatives are not handled.
+- **Numbers.** Number words ("thirty") and units outside the closed list are not parsed.
+- **Coreference.** Pronouns are not resolved.
+- **Stemming.** The suffix stripper is crude: "shipping" and "ship" do not match, and "issued" and "issue" do not match.
+- **Calibration.** The thresholds were tuned on five cases and have not been checked against real data.
