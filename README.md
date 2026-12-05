@@ -27,6 +27,16 @@ From code:
     for claim in result.claims:
         print(claim.verdict, claim.reason, claim.text)
 
+## Browser page
+
+`index.html` runs the same `checker/core.py` in the browser through [Pyodide](https://pyodide.org) (Python compiled to WebAssembly), so the logic exists only once. All text stays in the browser; the page only downloads Pyodide from a CDN and this repository's own files. The first load takes a few seconds.
+
+To try it locally, serve the folder over HTTP (opening the file directly is blocked by the browser's `fetch` rules):
+
+    python -m http.server 8000
+
+then open `http://localhost:8000/`. A sample can be opened directly with `#sample=contradicts`.
+
 ## Verdicts
 
 | Verdict | Meaning |
