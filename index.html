@@ -4,166 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grounding checker</title>
-<style>
-  :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  body { max-width: 56rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #1a1a1a; }
-  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
-  p.lead { margin-top: 0; color: #555; }
-  label { display: block; font-weight: 600; margin: 1rem 0 0.25rem; }
-  textarea, select { width: 100%; box-sizing: border-box; font: inherit; padding: 0.5rem; border: 1px solid #999; border-radius: 4px; }
-  textarea { min-height: 7rem; }
-  button { font: inherit; margin-top: 1rem; padding: 0.5rem 1.25rem; border: 1px solid #1a1a1a; background: #1a1a1a; color: #fff; border-radius: 4px; cursor: pointer; }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  #status { margin-top: 1rem; color: #555; }
-  #status.error { color: #a40000; }
-  table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-  th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid #ddd; }
-  .verdict { font-weight: 700; white-space: nowrap; }
-  .supported { color: #14632d; }
-  .partial { color: #8a5a00; }
-  .contradicted, .unsupported { color: #a40000; }
-  .muted { color: #666; font-size: 0.9rem; }
-</style>
+<link rel="stylesheet" href="web/style.css">
 </head>
 <body>
-<h1>Grounding checker</h1>
-<p class="lead">Paste a reference text and an answer. The checker reports which claims in the answer the reference supports. The text stays in this browser.</p>
+<main class="shell">
+  <header class="masthead">
+    <h1>Grounding checker</h1>
+    <p>A deterministic checker: it shows which claims in an AI answer a reference document supports, using fixed rules and no model, so the same input always gives the same verdicts. Choose a sample or enter your own text. Nothing leaves this browser.</p>
+  </header>
 
-<label for="sample">Sample</label>
-<select id="sample" disabled><option value="">Choose a sample...</option></select>
+  <section aria-labelledby="samples-title">
+    <h2 id="samples-title" class="section-title">Start from a sample</h2>
+    <div id="samples" class="samples" role="group" aria-label="Sample test cases"></div>
+  </section>
 
-<label for="reference">Reference text</label>
-<textarea id="reference"></textarea>
+  <section class="inputs" aria-label="Inputs">
+    <div class="field">
+      <label for="reference">Context</label>
+      <p class="hint" id="reference-hint">The document the answer must rely on, such as a policy.</p>
+      <textarea id="reference" aria-describedby="reference-hint" spellcheck="false" placeholder="Paste the reference document here."></textarea>
+    </div>
+    <div class="field">
+      <label for="answer">AI answer</label>
+      <p class="hint" id="answer-hint">The text to check. Each sentence is treated as one claim.</p>
+      <textarea id="answer" aria-describedby="answer-hint" spellcheck="false" placeholder="Paste the answer to check here."></textarea>
+    </div>
+  </section>
 
-<label for="answer">Answer</label>
-<textarea id="answer"></textarea>
+  <div class="actions">
+    <button id="verify" class="primary" type="button" disabled>Verify answer</button>
+    <p id="status" class="status" role="status" aria-live="polite">Loading checker...</p>
+  </div>
 
-<button id="check" type="button" disabled>Check</button>
-<div id="status" role="status" aria-live="polite">Loading checker...</div>
-<div id="output"></div>
+  <section id="results" class="results" aria-label="Results" hidden></section>
+</main>
 
-<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
-<script>
-const els = {
-  sample: document.getElementById("sample"),
-  reference: document.getElementById("reference"),
-  answer: document.getElementById("answer"),
-  check: document.getElementById("check"),
-  status: document.getElementById("status"),
-  output: document.getElementById("output"),
-};
-let pyodide = null;
-let policyText = "";
-let cases = [];
-
-function setStatus(text, isError) {
-  els.status.textContent = text;
-  els.status.className = isError ? "error" : "";
-}
-
-async function fetchText(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error("Could not load " + path);
-  return response.text();
-}
-
-function cell(row, text, className) {
-  const td = document.createElement("td");
-  td.textContent = text;
-  if (className) td.className = className;
-  row.appendChild(td);
-}
-
-function render(result) {
-  els.output.replaceChildren();
-  const summary = document.createElement("p");
-  summary.textContent = "Overall: " + result.overall.replace(/_/g, " ");
-  summary.className = "verdict";
-  els.output.appendChild(summary);
-
-  const table = document.createElement("table");
-  const head = table.createTHead().insertRow();
-  ["Verdict", "Claim", "Evidence"].forEach((title) => {
-    const th = document.createElement("th");
-    th.textContent = title;
-    head.appendChild(th);
-  });
-  const body = table.createTBody();
-  result.claims.forEach((claim) => {
-    const row = body.insertRow();
-    cell(row, claim.verdict + " (" + claim.reason.replace(/_/g, " ") + ", " + claim.coverage.toFixed(2) + ")", "verdict " + claim.verdict);
-    cell(row, claim.text);
-    cell(row, claim.evidence || "none");
-  });
-  els.output.appendChild(table);
-
-  if (result.omissions.length) {
-    const heading = document.createElement("p");
-    heading.textContent = "Not covered by the answer (advisory):";
-    heading.className = "muted";
-    const list = document.createElement("ul");
-    result.omissions.forEach((text) => {
-      const item = document.createElement("li");
-      item.textContent = text;
-      list.appendChild(item);
-    });
-    els.output.append(heading, list);
-  }
-}
-
-function runCheck() {
-  els.output.replaceChildren();
-  try {
-    pyodide.globals.set("reference_text", els.reference.value);
-    pyodide.globals.set("answer_text", els.answer.value);
-    const json = pyodide.runPython("json.dumps(check(reference_text, answer_text).to_dict())");
-    render(JSON.parse(json));
-    setStatus("Done.", false);
-  } catch (error) {
-    const lines = String(error.message).trim().split("\n");
-    setStatus("Could not check: " + lines[lines.length - 1], true);
-  }
-}
-
-function chooseSample(name) {
-  const sample = cases.find((item) => item.name === name);
-  if (!sample) return false;
-  els.sample.value = name;
-  els.reference.value = policyText;
-  els.answer.value = sample.answer;
-  return true;
-}
-
-async function init() {
-  try {
-    pyodide = await loadPyodide();
-    const [source, policy, casesJson] = await Promise.all([
-      fetchText("checker/core.py"),
-      fetchText("cases/policy.txt"),
-      fetchText("cases/cases.json"),
-    ]);
-    pyodide.FS.mkdir("checker");
-    pyodide.FS.writeFile("checker/__init__.py", "");
-    pyodide.FS.writeFile("checker/core.py", source);
-    pyodide.runPython("import json\nfrom checker.core import check");
-
-    policyText = policy.trim();
-    cases = JSON.parse(casesJson);
-    cases.forEach((item) => els.sample.add(new Option(item.name.replace(/_/g, " "), item.name)));
-    els.sample.disabled = false;
-    els.check.disabled = false;
-    setStatus("Ready.", false);
-
-    const requested = new URLSearchParams(location.hash.slice(1)).get("sample");
-    if (requested && chooseSample(requested)) runCheck();
-  } catch (error) {
-    setStatus("The checker could not be loaded: " + error.message + ". Check the connection and reload.", true);
-  }
-}
-
-els.sample.addEventListener("change", () => chooseSample(els.sample.value));
-els.check.addEventListener("click", runCheck);
-init();
-</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"
+        integrity="sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo"
+        crossorigin="anonymous"></script>
+<script src="web/app.js"></script>
 </body>
 </html>

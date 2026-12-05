@@ -31,6 +31,10 @@ From code:
 
 `index.html` runs the same `checker/core.py` in the browser through [Pyodide](https://pyodide.org) (Python compiled to WebAssembly), so the logic exists only once. All text stays in the browser; the page only downloads Pyodide from a CDN and this repository's own files. The first load takes a few seconds.
 
+The page offers the bundled cases as selectable samples. Choosing one fills the context and the answer boxes, and **Verify answer** runs the check. The "Your own text" option clears both boxes for custom input, and `Ctrl+Enter` also runs the check. Each claim is shown with its verdict, the reason, and the closest sentence in the context. For a sample, the page also states whether the result matches the expected one.
+
+The page code is in `web/` (`app.js`, `style.css`). It bundles the Poppins typeface in `web/fonts/` under the SIL Open Font License, so no font is requested from a third party.
+
 To try it locally, serve the folder over HTTP (opening the file directly is blocked by the browser's `fetch` rules):
 
     python -m http.server 8000

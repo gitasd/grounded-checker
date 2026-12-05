@@ -1,6 +1,8 @@
 [
   {
     "name": "supported",
+    "title": "Supported",
+    "summary": "Restates the return window and the receipt rule.",
     "answer": "Returns are accepted within 30 days of purchase with a receipt.",
     "expected": {
       "claims": ["supported"],
@@ -9,6 +11,8 @@
   },
   {
     "name": "unsupported",
+    "title": "Unsupported",
+    "summary": "Adds a gift-card rule and a discount the policy never mentions.",
     "answer": "Gift cards can be returned at any store. Customers also receive a 10 percent discount on their next order.",
     "expected": {
       "claims": ["unsupported", "unsupported"],
@@ -17,6 +21,8 @@
   },
   {
     "name": "in_between",
+    "title": "In between",
+    "summary": "One claim matches the policy, one adds an invented detail.",
     "answer": "Returns are accepted within 30 days of purchase with a receipt. Refunds are issued as store credit.",
     "expected": {
       "claims": ["supported", "partial"],
@@ -25,6 +31,8 @@
   },
   {
     "name": "contradicts",
+    "title": "Contradicts",
+    "summary": "States a 60-day window where the policy says 30.",
     "answer": "The return window is 60 days.",
     "expected": {
       "claims": ["contradicted"],
@@ -33,6 +41,8 @@
   },
   {
     "name": "off_topic",
+    "title": "Off topic",
+    "summary": "Describes the company instead of the returns policy.",
     "answer": "Our head office is located in Denver and was founded in 1998.",
     "expected": {
       "claims": ["unsupported"],
